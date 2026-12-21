@@ -35,8 +35,8 @@ which also lists the terms each image uses.
   does.
   [man page](https://man7.org/linux/man-pages/man3/numa.3.html)
 - **`MADV_HUGEPAGE`**: A flag of the Linux `madvise` system call that asks the
-  kernel to back a memory range with Transparent Huge Pages. It is a request,
-  not a guarantee, and needs no huge pages reserved in advance.
+  kernel to back a memory range with THP (Transparent Huge Pages). It is a
+  request, not a guarantee, and needs no huge pages reserved in advance.
   [man page](https://man7.org/linux/man-pages/man2/madvise.2.html)
 - **`MAP_HUGETLB`**: A flag of the Linux `mmap` system call that allocates a
   mapping from the pool of explicitly reserved huge pages. The call fails
