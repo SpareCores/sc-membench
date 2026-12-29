@@ -44,9 +44,10 @@ tool, including its `-h` usage text:
   [Running via Docker](./docs/usage.md#running-via-docker).
 - `-V` prints the version and exits.
 
-On macOS, CI builds with Homebrew LLVM clang, because Apple clang ships no
-OpenMP; the help text of the `Makefile` still names
-`brew install hwloc libomp`, for a build with Apple clang.
+On macOS, CI builds with Homebrew LLVM clang on Apple Silicon and with the
+preinstalled GCC on Intel, because Apple clang ships no OpenMP; the help text of
+the `Makefile` still names `brew install hwloc libomp`, for a build with Apple
+clang.
 
 ### Multi-Platform CI
 

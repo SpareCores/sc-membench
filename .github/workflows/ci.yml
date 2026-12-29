@@ -22,9 +22,10 @@ jobs:
           - name: macos-arm64
             runner: macos-latest
             deps: brew install llvm hwloc
+          # Homebrew has no packages for Intel Macs anymore: use the preinstalled GCC, without hwloc
           - name: macos-x86_64
             runner: macos-15-intel
-            deps: brew install llvm hwloc
+            deps: echo "CC=gcc-14" >> "$GITHUB_ENV"
     steps:
       - uses: actions/checkout@v7
 
@@ -33,7 +34,7 @@ jobs:
 
       # Apple clang ships no OpenMP
       - name: Configure compiler (macOS)
-        if: runner.os == 'macOS'
+        if: matrix.name == 'macos-arm64'
         run: |
           echo "CC=$(brew --prefix llvm)/bin/clang" >> "$GITHUB_ENV"
           echo "LIBRARY_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"

@@ -77,7 +77,9 @@ On FreeBSD, install GNU `make` and `hwloc` 2 (`hwloc2`, not `hwloc` 1):
 pkg install gmake hwloc2
 ```
 
-CI ([`ci.yml`](../.github/workflows/ci.yml)) uses the macOS recipe above. On
+CI ([`ci.yml`](../.github/workflows/ci.yml)) uses the macOS recipe above on
+Apple Silicon. On Intel Macs, for which Homebrew has no prebuilt packages
+anymore, it uses the GCC preinstalled on the runner, without `hwloc`. On
 Ubuntu, it installs `libhwloc-dev`, `libnuma-dev`, and `libhugetlbfs-dev`,
 without `build-essential`:
 
