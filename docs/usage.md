@@ -78,8 +78,8 @@ and rebuilt on every push to the `main` branch of the
 
 A GitHub release also pushes a tag with the release version, but the last
 release predates the image build, so the image has no version tag yet. The
-`:main` image runs version [1.2.2](../CHANGELOG.md#122-man-page) of the code,
-which `-V` prints.
+`:main` image runs version [1.2.3](../CHANGELOG.md#123-latency-test-fixes) of
+the code, which `-V` prints.
 
 A run writes to stderr when `-v` or `-R` is set, when it fails to allocate a
 latency buffer, or when it runs without `--privileged`, as described above.
@@ -108,8 +108,8 @@ although the line labels all three sizes "(per core)", and that the "Minimum
 total test size" is printed but not used. The "KB" of the cache sizes and of
 the minimum test size is KiB, and the "GB" on the `System` line is GiB: the
 code divides bytes by 1,024 and by 1,024³
-([`membench.c`](../membench.c#L979-L982),
-[`membench.c`](../membench.c#L1272-L1274)). The `OpenMP` line is printed whenever
+([`membench.c`](../membench.c#L1027-L1030),
+[`membench.c`](../membench.c#L1320-L1322)). The `OpenMP` line is printed whenever
 a sweep starts, whatever `-o` selects, and it does not show that the threads are
 bound: they are bound only when `OMP_PROC_BIND` or `OMP_PLACES` is set, as
 [Thread Placement](./limitations.md#thread-placement) describes. See
@@ -200,12 +200,10 @@ To use exactly 16 threads for the bandwidth operations:
 ./membench -p 16
 ```
 
-To try 1, 2, 4, and so on up to the CPU count, and keep the best per size
-(without `OMP_PROC_BIND`, the results after the first latency test are wrong; see
-[Thread Placement](./limitations.md#thread-placement)):
+To try 1, 2, 4, and so on up to the CPU count, and keep the best per size:
 
 ```bash
-OMP_PROC_BIND=true ./membench -a
+./membench -a
 ```
 
 To extend the sweep with 512 MiB, 1 GiB, and larger sizes up to the sweep
@@ -240,10 +238,8 @@ huge pages, then THP (Transparent Huge Pages), then regular pages; see
 host's THP mode, in `/sys/kernel/mm/transparent_hugepage/enabled`, is
 `madvise` or `always`, and the tool does not check that mode. Explicit huge
 pages come from a pool that must be pre-allocated, and a buffer that does not
-fit in the pool falls back to THP. With `libnuma`, the latency chain is an
-exception on a host with several NUMA nodes: it can use only the pages on the
-node of CPU 0, and the run crashes with a bus error when the whole pool is large
-enough but the share of that node is not.
+fit in the pool falls back to THP. With `libnuma`, the latency chain uses only
+the pages on the NUMA node of CPU 0, and falls back when that node has too few.
 
 The `-vv` option logs the huge page path of the buffers that `-H` applies to.
 For THP, it shows only that the `madvise` call succeeded, not that the kernel
@@ -451,9 +447,8 @@ A RAM value is published only when a row exceeds that total and the
 Navigator has a cache size for the server type.
 
 The `-R` summary and scores are not published; production does not pass
-`-R`. Results from versions before [1.2.2](../CHANGELOG.md#122-man-page) are
-still published, with the version noted; see
-[Older Production Results](./limitations.md#older-production-results).
+`-R`. Results from older versions are still published, with the version noted;
+see [Older Production Results](./limitations.md#older-production-results).
 
 ## Human-Readable Output
 
@@ -512,7 +507,7 @@ Usage: membench [options]
 
 Options:
   -h          Show help (to stderr) and exit
-  -V          Show the version (1.2.2) and exit
+  -V          Show the version (1.2.3) and exit
   -v          Verbose log to stderr: system, caches, NUMA nodes, sizes,
               thread mode, total runtime (-vv adds allocation, huge page,
               and pinning lines)
@@ -524,7 +519,7 @@ Options:
               (half of the RAM / threads; at most 18 sizes)
   -p THREADS  Use exactly this many threads for bandwidth (default: online CPUs)
   -a          Auto-scaling: try 1, 2, 4, ... up to the CPU count per size
-              and bandwidth operation, keep the best (set OMP_PROC_BIND=true)
+              and bandwidth operation, keep the best
   -t SECONDS  Soft runtime limit, checked after each measurement; 0 = unlimited
               (default: 0)
   -o OP       Run only this operation: read, write, copy, or latency
@@ -550,7 +545,7 @@ that `-H` covers, see [Huge Pages](./workloads.md#huge-pages).
 
 The numeric options `-p`, `-s`, `-r`, and `-t` read the leading number of
 their value, ignore any text after it, and read a value without a leading
-number as 0 ([`membench.c`](../membench.c#L2284-L2310)). They handle the
+number as 0 ([`membench.c`](../membench.c#L2337-L2363)). They handle the
 result as follows:
 
 - `-p` and `-s` exit with code 1 on a value of 0 or less, so `-p abc`
