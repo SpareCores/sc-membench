@@ -56,7 +56,7 @@ without its `v` prefix.
 ## Documentation
 
 The [`DESCRIPTION`](../DESCRIPTION) file holds the one-sentence summary of the
-image. Its text is repeated in the Images table of the `README.md` in the
-[`sc-images` repository](https://github.com/SpareCores/sc-images), so change
-both together. The man page, [`membench.1`](../membench.1), is maintained
-separately from these docs.
+image. The Images table of the `README.md` in the
+[`sc-images` repository](https://github.com/SpareCores/sc-images) has its own
+shorter summary, so check both when one changes. The man page,
+[`membench.1`](../membench.1), is maintained separately from these docs.

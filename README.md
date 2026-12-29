@@ -19,7 +19,7 @@ measures.
 ## Purpose
 
 [Spare Cores Navigator](https://docs.sparecores.com/overview) publishes
-empirical performance measurements for more than 5,000 cloud server types.
+empirical performance measurements for thousands of cloud server types.
 This benchmark supplies four memory metrics for Navigator results: read,
 write, and copy bandwidth, and latency, each per buffer size, plus one RAM
 value per metric. See
@@ -248,9 +248,9 @@ the following operations in this fixed order; `-o` only filters them:
   step.
 - **[Write](./docs/workloads.md#write):** Every thread stores a 64-bit
   pattern to all words of its buffer.
-- **[Copy](./docs/workloads.md#copy):** Every thread copies its source buffer
-  to a destination buffer word by word. The bandwidth counts the buffer size
-  once, as `bw_mem` does, not read plus write.
+- **[Copy](./docs/workloads.md#copy):** Every thread copies all 64-bit words of
+  its source buffer to a destination buffer. The bandwidth counts the buffer
+  size once, as `bw_mem` does, not read plus write.
 - **[Latency](./docs/workloads.md#latency):** One thread pinned to CPU 0
   follows a random-order chain of 16-byte nodes through a buffer of the
   current size, and the median of 7 to 21 timed samples is reported.
@@ -280,10 +280,10 @@ were the following:
   throughput unless its `frd` mode is used.
 - It forks one process per parallel worker instead of starting threads, and
   on servers with 96 or 192 vCPUs we saw unexpected slowdowns that we could
-  not reproduce or explain.
-- It has no huge page support (it uses the `valloc` allocator, which returns
-  regular pages), so large-buffer latency tests pay TLB (Translation Lookaside
-  Buffer) overhead on top of the actual memory latency.
+  not easily reproduce or explain.
+- LMbench never requests huge pages, so unless the host uses them by default,
+  large-buffer latency tests pay TLB (Translation Lookaside Buffer) overhead on
+  top of the actual memory latency.
 - Its latency companion, `lat_mem_rd`, reports one number per buffer size:
   the fastest of several tries, in nanoseconds per load, with no measure of
   spread. This benchmark reports the median of 7 to 21 samples, with their
@@ -300,8 +300,8 @@ container image was built from `images/membench/` in the
 Later releases added the following:
 
 - [1.0.1](./CHANGELOG.md#101-huge-pages-support): huge page support.
-- [1.0.2](./CHANGELOG.md#102-more-consistent-results): measurements that run
-  until a target time or a maximum iteration count.
+- [1.0.2](./CHANGELOG.md#102-more-consistent-results): one-thread measurements
+  that run until a target time (until 1.1.0).
 - [1.0.3](./CHANGELOG.md#103-multi-platform-and-new-latency-benchmark): a new
   latency test adapted from `ram_bench`, plus macOS and BSD (Berkeley Software
   Distribution) support.

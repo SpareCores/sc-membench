@@ -7,8 +7,8 @@ so the `:main` image runs 1.2.2 code.
 
 ### Behavior Checked Against the Code
 
-The code of 1.2.2 behaves as follows, where earlier descriptions of the tool,
-including its `-h` usage text, said otherwise:
+The code of 1.2.2 behaves as follows. Several points correct earlier
+descriptions of the tool, including its `-h` usage text:
 
 - `bandwidth_mb_s` is computed in MiB/s (bytes divided by 1,048,576), not
   MB/s.
@@ -41,9 +41,9 @@ OpenMP; the help text of the `Makefile` still names
 
 ### Multi-Platform CI
 
-CI builds every variant and runs a smoke test on Linux x86_64 and arm64,
-macOS arm64 and x86_64, and FreeBSD x86_64 (2026-08-27). A `.gitignore` for
-the built binaries was added.
+CI runs `make all` and a smoke test on Linux x86_64 and arm64, macOS arm64 and
+x86_64, and FreeBSD x86_64 (2026-08-27). A `.gitignore` for the built binaries
+was added.
 
 ### Compressed Layers and resource-tracker
 
@@ -89,7 +89,8 @@ summary, and the Bandwidth, Latency, and Combined scores instead of a CSV.
 
 ## 1.1.0: OpenMP
 
-Released 2026-01-13. The bandwidth tests were rewritten with OpenMP.
+Released 2026-01-13. The bandwidth tests were rewritten with OpenMP. All of them
+use an iteration count calculated in advance.
 
 ## 1.0.3: Multi-Platform and New Latency Benchmark
 
@@ -102,8 +103,9 @@ Released 2026-01-13. This release added the following:
 
 ## 1.0.2: More Consistent Results
 
-Released 2026-01-11. Each measurement runs until either a target time or a
-maximum iteration count is reached.
+Released 2026-01-11. One-thread measurements ran until a target time, with a
+maximum iteration count as a safety limit. Multi-thread measurements kept an
+iteration count calculated in advance.
 
 ## 1.0.1: Huge Pages Support
 
@@ -182,9 +184,8 @@ spans 64 pages. Bandwidth tests improve less because sequential access has
 better TLB locality, hardware prefetchers hide TLB miss latency, and the
 memory bus is already saturated.
 
-That explanation does not apply to a build with `libnuma`: its multi-thread
-bandwidth buffers bypass `-H`, so huge pages could not change their
-bandwidth; see
+These measurements predate 1.1.0. Since then, the multi-thread bandwidth buffers
+of a build with `libnuma` bypass `-H`; see
 [Behavior Checked Against the Code](#behavior-checked-against-the-code).
 
 ### Result Variability

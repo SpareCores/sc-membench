@@ -22,9 +22,10 @@ ways:
   prints `nice: cannot set niceness: Permission denied` to stderr and runs
   `membench` without the raised priority; the exit code stays 0.
 - Docker's default seccomp profile allows the NUMA memory-policy system calls
-  `get_mempolicy`, `mbind`, and `set_mempolicy` only with it. Whether the
-  NUMA allocation of `membench` works without `--privileged` has not been
-  tested.
+  `get_mempolicy`, `mbind`, and `set_mempolicy` only with it. Without it, the
+  run continues, but no memory is bound to a NUMA node, and `libnuma` prints
+  `mbind: Operation not permitted` to stderr for each multi-thread bandwidth
+  buffer.
 
 The following examples cover common variations. To log the detected system
 to stderr and stop after about 5 minutes:
@@ -80,15 +81,12 @@ release predates the image build, so the image has no version tag yet. The
 `:main` image runs version [1.2.2](../CHANGELOG.md#122-man-page) of the code,
 which `-V` prints.
 
-A run writes to stderr only when `-v` or `-R` is set, when it fails to
-allocate a latency buffer, or, without `--privileged`, when `nice` warns that
-it cannot raise the priority. With `-v`, the log looks as follows on an AWS
-(Amazon Web Services)
+A run writes to stderr when `-v` or `-R` is set, when it fails to allocate a
+latency buffer, or when it runs without `--privileged`, as described above.
+With `-v`, the log looks as follows on an AWS (Amazon Web Services)
 [`m7i.48xlarge`](https://sparecores.com/server/aws/m7i.48xlarge) server
 ([recorded
 log](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/m7i.48xlarge/0/membench/stderr)):
-
-<!--TW note: add embed?-->
 
 ```text
 System: 192 CPUs, 743.94 GB memory
@@ -112,9 +110,9 @@ the minimum test size is KiB, and the "GB" on the `System` line is GiB: the
 code divides bytes by 1,024 and by 1,024³
 ([`membench.c`](../membench.c#L979-L982),
 [`membench.c`](../membench.c#L1272-L1274)). The `OpenMP` line is printed whenever
-the bandwidth operations run, and it does not show that the threads are bound:
-they are bound only when `OMP_PROC_BIND` or `OMP_PLACES` is set, as [Thread
-Placement](./limitations.md#thread-placement) describes. See
+a sweep starts, whatever `-o` selects, and it does not show that the threads are
+bound: they are bound only when `OMP_PROC_BIND` or `OMP_PLACES` is set, as
+[Thread Placement](./limitations.md#thread-placement) describes. See
 [Cache Detection](./workloads.md#cache-detection) for what the sizes mean.
 
 ## Running Without Docker
@@ -165,8 +163,8 @@ and pass environment variables with `docker run -e`.
 See [Options](#options) for every option and its default.
 
 To use huge pages for large buffers, which is recommended for benchmarking
-(with `libnuma`, only the latency chain and one-thread bandwidth rows use
-them):
+(with `libnuma`, `-H` applies only to the latency chain and one-thread bandwidth
+rows):
 
 ```bash
 ./membench -H
@@ -247,9 +245,9 @@ exception on a host with several NUMA nodes: it can use only the pages on the
 node of CPU 0, and the run crashes with a bus error when the whole pool is large
 enough but the share of that node is not.
 
-The `-vv` option logs the huge page path of each allocation. For THP, it
-shows only that the `madvise` call succeeded, not that the kernel used huge
-pages.
+The `-vv` option logs the huge page path of the buffers that `-H` applies to.
+For THP, it shows only that the `madvise` call succeeded, not that the kernel
+used huge pages.
 
 [Production](#production-setup) passes `-H`, but whether its hosts provide
 explicit huge pages or THP is not published, so the page type behind the
@@ -257,8 +255,8 @@ published latency results is unknown, and a run of the image may get a
 different one.
 
 With `libnuma` (in the image, in `make numa` and `make full` builds, and in a
-plain `make` build that detects it), multi-thread bandwidth buffers never use
-huge pages; see [Huge Pages Scope](./limitations.md#huge-pages-scope). The pool
+plain `make` build that detects it), multi-thread bandwidth buffers ignore
+`-H`; see [Huge Pages Scope](./limitations.md#huge-pages-scope). The pool
 then only has to hold the latency chain, which is capped at 2 GiB or a quarter
 of the RAM, whichever is smaller. When the thread count is 1, the bandwidth
 buffers also come from the pool: one buffer size, and twice that for copy.
@@ -307,8 +305,8 @@ with the one for the host):
 echo 49152 | sudo tee /proc/sys/vm/nr_hugepages
 ```
 
-With `libnuma`, skip this sizing: the latency pool above is all a run
-needs.
+With `libnuma`, skip this sizing: the latency pool above is enough, unless the
+bandwidth operations run on one thread.
 
 ## Run Duration
 
@@ -337,9 +335,11 @@ the highest `elapsed_s` of a bandwidth row in production is 25.1 seconds, on
 Each bandwidth measurement also runs four times: one discarded warmup try and
 three tries.
 
-A latency measurement takes 7 to 21 samples of about 0.1 seconds each, and its
-`elapsed_s` also includes allocating and shuffling the chain. In the
-[example](../README.md#results), the 128 MiB latency row took 10.1 seconds.
+A latency measurement takes 7 to 21 samples. A sample aims for about 0.1 seconds
+but is at least one full pass over the chain, which takes about 0.9 seconds for
+the 128 MiB row of the [example](../README.md#results). That row took 10.1
+seconds: `elapsed_s` also includes setting up the chain and three more passes
+over it, for warmup, calibration, and cleanup.
 
 Use the `Total runtime` line for the duration of this benchmark itself. The
 `start` and `end` times in a run's `meta.json` include more than this
@@ -352,14 +352,17 @@ but 79.0 seconds by its stderr.
 The [Inspector](https://docs.sparecores.com/overview#how-it-works) of
 [Spare Cores Navigator](https://docs.sparecores.com/overview) runs this image
 as the `membench` task
+([`tasks.yaml`](https://github.com/SpareCores/k8s-inspector/blob/main/controller/k8s_inspector/catalogue/tasks.yaml)).
+Results from before 2026-11-20 come from the previous Inspector, which used the
+same options
 ([`tasks.py`](https://github.com/SpareCores/sc-inspector/blob/main/inspector/tasks.py)).
 A plain `docker run` differs from the production setup as follows:
 
 | Setting | Production | Plain `docker run` |
 | --- | --- | --- |
-| Arguments | `-Hv -t 1800`: huge pages, a log on stderr, and a soft limit of 1,800s | None: regular pages, no log, and no time limit |
+| Arguments | `-Hv -t 1800`: huge pages, a log on stderr, and a soft limit of 1,800s | None: no huge pages requested, no log, and no time limit |
 | Privileges | Privileged container | Privileged only with `--privileged`, which is recommended; see [Running via Docker](#running-via-docker) |
-| Network | Host networking, which comes from the shared `DOCKER_OPTS` of the Inspector, not from the image | Docker's default network |
+| Network | Host networking, set by the Inspector, not by the image | Docker's default network |
 | Timeout | The task is stopped after 40 min | None |
 | Version | Recorded in `meta.json` from a separate `-V` call | Not recorded |
 | Resource tracking | `resource-tracker` gets a project name, a job name, a run ID, and an access token for [Spare Cores Sentinel](https://sentinel.sparecores.com/) | `resource-tracker` runs with `TRACKER_QUIET=true` and none of these settings |
@@ -373,8 +376,9 @@ docker run --rm --privileged --network host ghcr.io/sparecores/membench:main -Hv
 Production runs this benchmark on every server type except those on the
 blocklist in
 [`inspector_rules.py`](https://github.com/SpareCores/sc-crawler/blob/main/src/sc_crawler/inspector_rules.py),
-which for this benchmark excludes servers with less than 0.9 GiB of memory and
-`ovh/r3-128`. The image does not enforce a minimum memory size.
+which excludes some servers from all benchmarks and, from this one, also servers
+with less than 0.9 GiB of memory and `ovh/r3-128`. The image does not enforce a
+minimum memory size.
 
 The results are published in the
 [`sc-inspector-data` repository](https://github.com/SpareCores/sc-inspector-data)
@@ -530,7 +534,7 @@ Options:
               (stderr) instead of CSV
 ```
 
-The text that `-h` prints is out of date on the following five points:
+The text that `-h` prints is out of date, mainly on the following points:
 
 - The default sweep stops at 4 × L3, not at "512 MB per thread".
 - The `-H` threshold is twice the huge page size, not "4MB".
@@ -541,9 +545,8 @@ The text that `-h` prints is out of date on the following five points:
   nor `OMP_PLACES` set, no bandwidth thread is bound. `OMP_NUM_THREADS` does
   not change the thread count.
 
-The man page, `membench.1`, repeats the statements about the default sweep, the
-`-H` threshold, and the `OMP_*` variables. For the buffers that `-H` covers,
-see [Huge Pages](./workloads.md#huge-pages).
+The man page, `membench.1`, is out of date on the same points. For the buffers
+that `-H` covers, see [Huge Pages](./workloads.md#huge-pages).
 
 The numeric options `-p`, `-s`, `-r`, and `-t` read the leading number of
 their value, ignore any text after it, and read a value without a leading
@@ -563,7 +566,7 @@ An unknown `-o` value or an unknown option exits with code 1.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `TRACKER_QUIET` | Silences the output of `resource-tracker`. | `true` |
-| `OMP_PLACES` | The standard OpenMP list of places that threads can be bound to, such as `cores`. Setting it turns binding of the bandwidth threads on; see [Thread Placement](./limitations.md#thread-placement). | Unset |
+| `OMP_PLACES` | The standard OpenMP list of places that threads can be bound to, such as `cores`. Setting it turns binding of the bandwidth threads on, unless `OMP_PROC_BIND` is `false`; see [Thread Placement](./limitations.md#thread-placement). | Unset |
 | `OMP_PROC_BIND` | Any value other than `false` turns binding of the bandwidth threads on, and the `proc_bind(spread)` clause in the code then sets the policy. Unset, as in the image, no thread is bound. | Unset |
 | `OMP_NUM_THREADS` | No effect on the bandwidth operations: the code sets its own thread count; use `-p` instead. | Unset |
 

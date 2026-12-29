@@ -65,9 +65,9 @@ set. The image sets neither, so in a default run no bandwidth thread is bound
 to a CPU, and the scheduler can move the threads during a measurement. The
 following points describe what the code does and does not control:
 
-- Setting `OMP_PROC_BIND` to any value other than `false`, or setting
-  `OMP_PLACES`, turns binding on, and the `spread` clause then sets the
-  policy; see [Environment Variables](./usage.md#environment-variables).
+- Setting `OMP_PROC_BIND` to a value other than `false`, or setting `OMP_PLACES`
+  without `OMP_PROC_BIND=false`, turns binding on, and the `spread` clause then
+  sets the policy; see [Environment Variables](./usage.md#environment-variables).
 - `OMP_NUM_THREADS` has no effect on the bandwidth operations, although the
   usage text of the tool lists it.
 - The map of CPUs to NUMA (Non-Uniform Memory Access) nodes that `-v` prints
@@ -114,14 +114,17 @@ The latency test has the following constraints:
 ### Huge Pages Scope
 
 With `libnuma` available, as in the image, multi-thread bandwidth buffers
-come from `numa_alloc_onnode` and never use huge pages. The `-H` option then
-changes only the latency rows and the bandwidth rows whose `threads` value is
-1. A bandwidth run uses one thread in the following cases:
+come from `numa_alloc_onnode`, which ignores `-H`. The option then changes only
+the latency rows and the bandwidth rows whose `threads` value is 1. A bandwidth
+run uses one thread in the following cases:
 
 - on a server with 1 vCPU
 - with `-p 1`
 - in the first step of `-a`
 - when the memory guard halves the thread count down to 1
+
+When the host's THP (Transparent Huge Pages) mode is `always`, the kernel can
+back any large buffer with huge pages, with or without `-H`.
 
 The image is built without `libhugetlbfs`, so the huge page size comes from
 `/proc/meminfo`.

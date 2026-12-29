@@ -92,8 +92,8 @@ thread count (times two for copy) is at most a quarter of the RAM, but not
 below one thread. With `-a`, thread counts that would exceed it are skipped,
 and when every count is skipped, the run uses one thread. At one thread, the
 buffers are not checked against the quarter of the RAM, so they can exceed
-it: with `-s`, which has no sweep limit, with `-p 1`, or on a host with one
-vCPU. The guard is stricter than the
+it: with `-s`, which has no sweep limit, with a thread count of 1 (`-p 1` or one
+vCPU), or for copy with a thread count of 2 or 3. The guard is stricter than the
 [sweep limit](#buffer-sizes), so a size between the two stays in the sweep and
 runs on fewer threads. For example, on
 [`m7i.48xlarge`](https://sparecores.com/server/aws/m7i.48xlarge), copy at 512
@@ -120,7 +120,7 @@ measurement. In a default run, without binding, the scheduler can move a
 thread after it has allocated its buffer, so the buffer is not guaranteed to
 stay local. Because no
 two threads share a buffer, they do not contend for the same cache lines. On
-a single-node host, the NUMA allocation makes no difference.
+a single-node host, the NUMA allocation does not change where the memory is.
 
 ### Calibration
 
@@ -159,8 +159,8 @@ Every thread stores one 64-bit pattern to all words of its buffer
 
 ## Copy
 
-Every thread copies its source buffer to its destination buffer one 64-bit
-word at a time ([`membench.c`](../membench.c), `mem_copy`). The bandwidth
+Every thread copies all 64-bit words of its source buffer to its destination
+buffer ([`membench.c`](../membench.c), `mem_copy`). The bandwidth
 counts the buffer size once per iteration, as `bw_mem` does, not the bytes read
 plus the bytes written. Because each iteration both
 reads and writes the buffer size, copy bandwidth is typically lower than read
@@ -180,7 +180,8 @@ based on `ram_bench` by Emil Ernerfeldt ([`membench.c`](../membench.c),
 3. Link the nodes in random order into one cycle that visits every node, so
    that hardware prefetchers cannot predict the next address.
 4. Traverse the chain once as a warmup, and once more to calibrate how many
-   traversals (1 to 10,000) fill a sample of about 0.1 seconds.
+   traversals (1 to 10,000) fill a sample of about 0.1 seconds. For large
+   buffers, one traversal already takes longer.
 5. Take timed samples until their CV (Coefficient of Variation) is below 5%
    after at least 7 samples, or until 21 samples are taken.
 6. Report the median of the samples in nanoseconds per access, with their
@@ -210,8 +211,8 @@ following order:
 2. THP (Transparent Huge Pages), requested with `MADV_HUGEPAGE`
 3. regular pages
 
-Smaller buffers always use regular pages. In the image, the huge page size
-is read from `Hugepagesize` in `/proc/meminfo`, and is 2 MiB if that fails,
+The tool requests no huge pages for smaller buffers. In the image, the huge page
+size is read from `Hugepagesize` in `/proc/meminfo`, and is 2 MiB if that fails,
 which makes the threshold 4 MiB. A binary built with `libhugetlbfs` asks
 that library for the size first.
 
@@ -243,7 +244,7 @@ and `lat_mem_rd` of LMbench, with the following differences:
 | Read | All of the data (`read`) | `rd` reads every fourth word, 25% of the buffer; `frd` reads all |
 | Operations | All in one run; `-o` selects | One invocation per operation, such as `bw_mem 64m rd` and `bw_mem 64m wr` |
 | Output | CSV on stdout | Text on stderr |
-| Huge pages | `-H` | None (uses `valloc`) |
+| Huge pages | `-H` | Never requested |
 | Latency chain | 16-byte nodes (payload and pointer) in random order, visiting all nodes | 8-byte pointers at a fixed backward stride, 64 bytes by default on 64-bit |
 | Latency result | Median of 7 to 21 samples, with standard deviation and count | Minimum of several tries, in ns per load, with no spread |
 | Pinning | Latency on CPU 0, with NUMA-local memory; bandwidth threads only when `OMP_PROC_BIND` or `OMP_PLACES` is set | None |
