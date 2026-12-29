@@ -44,9 +44,9 @@ reports, so its sizes are only as good as that detection:
   the size "(per core)", which it is not.
 - When `hwloc` finds no caches, the sizes follow the defaults of 32 KiB,
   256 KiB, and 8 MiB instead of the real caches. In
-  [production](./usage.md#production-setup), this happens on 17 server types
-  with Ampere Altra-class Arm CPUs. The log does not mark
-  the fallback: it prints the defaults as detected sizes.
+  [production](./usage.md#production-setup), this happens on some Arm server
+  types. The log does not mark the fallback: it prints the defaults as detected
+  sizes.
 
 See [Cache Detection](./workloads.md#cache-detection) for examples.
 
@@ -85,9 +85,8 @@ all threads would exceed a quarter of the RAM. It stops at one thread, whose
 buffers can still exceed that; see
 [Memory Guard](./workloads.md#memory-guard). Rows of one run can therefore
 have different `threads` values, and their bandwidths are not directly
-comparable. In production, 453 runs have at least one bandwidth row with fewer
-threads than the run's largest thread count. Compare the `threads` column before
-comparing bandwidths at large sizes.
+comparable. Compare the `threads` column before comparing bandwidths at large
+sizes.
 
 ### Latency Sampling
 
@@ -98,7 +97,7 @@ The latency test has the following constraints:
   example, the 16,384 KiB row of an AWS (Amazon Web Services)
   [`c8g.medium`](https://sparecores.com/server/aws/c8g.medium) run reports 24.76
   ns with a standard deviation of 4.03 ns, about 16% of the median ([recorded
-  output](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/c8g.medium/0/membench/stdout)).
+  output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8g.medium/0/membench/stdout)).
 - The CV is the standard deviation divided by the mean of the samples, while
   `latency_ns` is their median. The CSV has neither the mean nor the CV, so
   the CV cannot be recomputed exactly from the output.
@@ -149,14 +148,12 @@ stop at the `-t` limit, which the log reports as `Time limit reached`.
 
 ### Older Production Results
 
-Production results from versions [1.0.1](../CHANGELOG.md#101-huge-pages-support)
-to [1.2.1](../CHANGELOG.md#121-universal-binary) are published next to those of
-[1.2.2](../CHANGELOG.md#122-man-page), with the version recorded in the
-`version` field of each run's `meta.json`. Version
+Production results from versions before [1.2.2](../CHANGELOG.md#122-man-page)
+are published next to those of 1.2.2, with the version recorded in the
+`version` field of the run's `meta.json`. Version
 [1.0.3](../CHANGELOG.md#103-multi-platform-and-new-latency-benchmark) changed
 the latency method, and [1.1.0](../CHANGELOG.md#110-openmp) moved the bandwidth
-operations to OpenMP. Five of the oldest runs have a CSV with seven columns,
-without `latency_stddev_ns` and `latency_samples`.
+operations to OpenMP.
 
 We plan to rerun the server types that have older results, with no date set
 yet. Until then, check the version of each result before comparing two server

@@ -31,9 +31,7 @@ Each size is rounded to the nearest power of 2. A size is kept only if it is
 larger than the previous one and at most the sweep limit, which is half of
 the RAM divided by the thread count.
 
-Of the 2,503
-[production runs](./usage.md#production-setup) of all versions with a recorded
-output, 2,290 tested all 10 sizes, 73 tested nine, and 140 tested eight.
+Most [production runs](./usage.md#production-setup) test all 10 sizes.
 
 The following options change the sizes:
 
@@ -57,15 +55,14 @@ L3 caches, the first of 105 MiB, and its sweep ends at 512 MiB per thread. An
 AWS [`c8a.metal-48xl`](https://sparecores.com/server/aws/c8a.metal-48xl) server
 has 24 L3 caches of 32 MiB each, and its sweep ends at 128 MiB per thread, four
 times one of them ([recorded
-output](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/c8a.metal-48xl/0/membench/stdout)).
+output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8a.metal-48xl/0/membench/stdout)).
 
 If `hwloc` reports no caches, the sizes fall back to the following defaults:
 32 KiB for L1d, 256 KiB for L2, and 8 MiB for L3. The sweep then runs from
-16 KiB up to 32 MiB, regardless of the real cache sizes. In production, 17
-server types print exactly these defaults. All of them have Ampere Altra-class
-Arm CPUs; one is Hetzner Cloud
+16 KiB up to 32 MiB, regardless of the real cache sizes. In production, this
+happens on some Arm server types with Ampere CPUs, such as Hetzner Cloud
 [`cax11`](https://sparecores.com/server/hcloud/cax11)
-([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/main/data/hcloud/cax11/0/membench/stderr)).
+([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/hcloud/cax11/0/membench/stderr)).
 
 The defaults apply per level ([`membench.c`](../membench.c), `use_defaults`):
 when only the L3 size is missing, the L3 size becomes 8 MiB and the other sizes
@@ -101,7 +98,7 @@ vCPU. The guard is stricter than the
 runs on fewer threads. For example, on
 [`m7i.48xlarge`](https://sparecores.com/server/aws/m7i.48xlarge), copy at 512
 MiB ran on 96 of the 192 threads ([recorded
-output](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/m7i.48xlarge/0/membench/stdout)).
+output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/m7i.48xlarge/0/membench/stdout)).
 The `threads` column shows the count each row used.
 
 ### Placement

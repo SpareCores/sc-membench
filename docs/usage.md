@@ -86,7 +86,7 @@ it cannot raise the priority. With `-v`, the log looks as follows on an AWS
 (Amazon Web Services)
 [`m7i.48xlarge`](https://sparecores.com/server/aws/m7i.48xlarge) server
 ([recorded
-log](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/m7i.48xlarge/0/membench/stderr)):
+log](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/m7i.48xlarge/0/membench/stderr)):
 
 <!--TW note: add embed?-->
 
@@ -304,20 +304,16 @@ needs.
 ## Run Duration
 
 Production runs of version [1.2.2](../CHANGELOG.md#122-man-page) whose
-`meta.json` records an `exit_code` of 0 (2,317 runs) took the following times,
-read from the `Total runtime` line of their stderr:
+`meta.json` records an `exit_code` of 0 (3,635 runs as of 2026-12-17) took the
+following times, read from the `Total runtime` line of their stderr:
 
 | Run | Duration | Server type |
 | --- | --- | --- |
-| Fastest | 28.0s | [`aws/c8a.medium`](https://sparecores.com/server/aws/c8a.medium) ([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/c8a.medium/0/membench/stderr)) |
-| Median | 130.6s | |
-| 90th percentile | 320.9s | |
-| Slowest | 914.3s | [`gcp/c4-highmem-288`](https://sparecores.com/server/gcp/c4-highmem-288) ([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/main/data/gcp/c4-highmem-288/0/membench/stderr)) |
+| Fastest | 28.0s | [`aws/c8a.medium`](https://sparecores.com/server/aws/c8a.medium) ([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8a.medium/0/membench/stderr)) |
+| Median | 139.5s | |
+| 90th percentile | 330.7s | |
+| Slowest | 914.3s | [`gcp/c4-highmem-288`](https://sparecores.com/server/gcp/c4-highmem-288) ([recorded log](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/gcp/c4-highmem-288/0/membench/stderr)) |
 
-The longest run of any version took 1,428.6 seconds, on
-[`aws/i7ie.48xlarge`](https://sparecores.com/server/aws/i7ie.48xlarge) with
-version [1.0.2](../CHANGELOG.md#102-more-consistent-results) ([recorded
-log](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/i7ie.48xlarge/0/membench/stderr)).
 No production run reached the limit of 1,800 seconds.
 
 Before each measurement, one thread times a single pass over its buffer and
@@ -327,7 +323,7 @@ All threads then run that count. When the threads together are limited by
 memory bandwidth, one multi-thread measurement can therefore take several
 seconds: `elapsed_s` reaches about 4.3 seconds in production, on
 [`aws/c8g.48xlarge`](https://sparecores.com/server/aws/c8g.48xlarge)
-([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/c8g.48xlarge/0/membench/stdout)).
+([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8g.48xlarge/0/membench/stdout)).
 
 Each bandwidth measurement also runs four times: one discarded warmup try and
 three tries.
@@ -339,7 +335,7 @@ A latency measurement takes 7 to 21 samples of about 0.1 seconds each, and its
 Use the `Total runtime` line for the duration of this benchmark itself. The
 `start` and `end` times in a run's `meta.json` include more than this
 benchmark: one run took 2,219 seconds by its
-[`meta.json`](https://github.com/SpareCores/sc-inspector-data/blob/main/data/alicloud/ecs.e-c1m2.2xlarge/0/membench/meta.json)
+[`meta.json`](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/alicloud/ecs.e-c1m2.2xlarge/0/membench/meta.json)
 but 79.0 seconds by its stderr.
 
 ## Production Setup

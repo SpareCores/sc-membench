@@ -58,7 +58,7 @@ following:
 - **[Cache Detection](./docs/limitations.md#cache-detection):** The L3 size
   is that of one shared L3 cache, not the server total. When `hwloc` finds no
   caches, the sweep uses default cache sizes of 32 KiB for L1d, 256 KiB for L2,
-  and 8 MiB for L3, as on 17 Arm server types in the Navigator's
+  and 8 MiB for L3, as on some Arm server types in the Navigator's
   [production runs](./docs/usage.md#production-setup).
 - **[Container Limits](./docs/limitations.md#container-limits):** The CPU
   count and RAM size come from the host, not from Docker's `--cpus` or
@@ -87,9 +87,8 @@ following:
   The `-t` time limit is checked only after each measurement, and the exit
   code is 0 even when a size could not be allocated.
 - **[Older Production Results](./docs/limitations.md#older-production-results):**
-  Results from versions [1.0.1](./CHANGELOG.md#101-huge-pages-support) to
-  [1.2.1](./CHANGELOG.md#121-universal-binary) are published next to
-  [1.2.2](./CHANGELOG.md#122-man-page) results, with the version noted.
+  Results from versions before [1.2.2](./CHANGELOG.md#122-man-page) are
+  published next to those of 1.2.2, with the version noted.
 
 ## Usage
 
@@ -159,9 +158,8 @@ docker run --rm --privileged --network host ghcr.io/sparecores/membench:main -Hv
 See [Production Setup](./docs/usage.md#production-setup) before comparing
 results with the Navigator's.
 
-Production runs of version [1.2.2](./CHANGELOG.md#122-man-page) took 28 seconds
-at the fastest, 2 minutes 11 seconds at the median, and 15 minutes 14 seconds at
-the slowest; 10% took more than 5 minutes 21 seconds. See
+Production runs of version [1.2.2](./CHANGELOG.md#122-man-page) take a little
+over 2 minutes at the median and about 15 minutes at the slowest. See
 [Run Duration](./docs/usage.md#run-duration) for what drives the time.
 
 ### Settings
@@ -203,7 +201,7 @@ For example, a production run on an AWS (Amazon Web Services)
 [`c8g.medium`](https://sparecores.com/server/aws/c8g.medium) server with
 1 vCPU, 64 KiB of L1d, 2 MiB of L2, and 36 MiB of L3 cache measured 10 sizes
 from 32 KiB to 128 MiB in 56 seconds
-([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/main/data/aws/c8g.medium/0/membench/stdout)).
+([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8g.medium/0/membench/stdout)).
 The rows of three of its sizes follow: the first size (32 KiB), the L3 size
 (36 MiB, rounded to the nearest power of 2, 32 MiB), and the largest size
 (4 × L3, rounded to 128 MiB):
