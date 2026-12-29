@@ -92,7 +92,7 @@
  * Configuration
  * ============================================================================ */
 
-#define VERSION "1.2.2"
+#define VERSION "1.2.3"
 
 /* Target time per individual measurement (seconds) */
 #define TARGET_TIME_PER_TEST 0.25
@@ -477,6 +477,32 @@ static void shuffle_nodes(LatencyNode **nodes, size_t n) {
     }
 }
 
+#ifdef MAP_HUGETLB
+/* Check that the node of CPU 0 has enough free explicit huge pages for the latency
+ * chain. mmap only checks the total of all nodes, but the chain is bound to that
+ * node afterwards, so too few pages there would crash the run with SIGBUS. */
+static int huge_pages_fit_on_cpu0_node(size_t size) {
+#ifdef USE_NUMA
+    if (numa_available() >= 0 && g_numa_nodes > 1) {
+        char path[128];
+        size_t hp_size = get_huge_page_size();
+        size_t free_pages = 0;
+        snprintf(path, sizeof(path),
+                 "/sys/devices/system/node/node%d/hugepages/hugepages-%zukB/free_hugepages",
+                 numa_node_of_cpu(0), hp_size / 1024);
+        FILE *file = fopen(path, "r");
+        if (file) {
+            if (fscanf(file, "%zu", &free_pages) != 1) free_pages = 0;
+            fclose(file);
+        }
+        return free_pages * hp_size >= size;
+    }
+#endif
+    (void)size;
+    return 1;
+}
+#endif
+
 /* Allocate memory for latency chain with NUMA awareness and huge page support
  * Uses mmap with optional huge pages to reduce TLB overhead for large buffers */
 static LatencyNode* alloc_latency_memory(size_t num_nodes, size_t *alloc_size) {
@@ -494,8 +520,10 @@ static LatencyNode* alloc_latency_memory(size_t num_nodes, size_t *alloc_size) {
         
 #ifdef MAP_HUGETLB
         /* Try explicit huge pages first */
-        memory = (LatencyNode *)mmap(NULL, aligned_size, PROT_READ | PROT_WRITE,
-                                      MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB, -1, 0);
+        if (huge_pages_fit_on_cpu0_node(aligned_size)) {
+            memory = (LatencyNode *)mmap(NULL, aligned_size, PROT_READ | PROT_WRITE,
+                                          MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB, -1, 0);
+        }
         if (memory != MAP_FAILED) {
             if (g_verbose >= 2) {
                 fprintf(stderr, "  Latency: allocated %zu bytes using explicit 2MB huge pages\n", aligned_size);
@@ -614,12 +642,22 @@ static void free_latency_chain(LatencyNode *start, size_t num_nodes, size_t allo
     free_latency_memory(min_addr, alloc_size);
 }
 
+/* Thread affinity before pin_thread_to_cpu0(), for restore_thread_affinity() */
+#ifdef PLATFORM_LINUX
+static cpu_set_t g_saved_affinity[8];  /* 8192 CPUs: the kernel rejects a mask smaller than its CPU count */
+#endif
+#ifdef PLATFORM_BSD
+static cpuset_t g_saved_affinity;
+#endif
+static int g_affinity_saved = 0;
+
 /* Pin current thread to CPU 0 for consistent latency measurement.
  * Platform-specific implementations for Linux, macOS, and BSD. */
 static void pin_thread_to_cpu0(void) {
     int success = 0;
     
 #ifdef PLATFORM_LINUX
+    g_affinity_saved = (sched_getaffinity(0, sizeof(g_saved_affinity), g_saved_affinity) == 0);
     cpu_set_t cpuset;
     CPU_ZERO(&cpuset);
     CPU_SET(0, &cpuset);
@@ -627,6 +665,8 @@ static void pin_thread_to_cpu0(void) {
 #endif
 
 #ifdef PLATFORM_BSD
+    g_affinity_saved = (cpuset_getaffinity(CPU_LEVEL_WHICH, CPU_WHICH_TID, -1,
+                                           sizeof(cpuset_t), &g_saved_affinity) == 0);
     cpuset_t cpuset;
     CPU_ZERO(&cpuset);
     CPU_SET(0, &cpuset);
@@ -652,6 +692,19 @@ static void pin_thread_to_cpu0(void) {
         }
     }
     (void)success;  /* Suppress unused warning if no platform matched */
+}
+
+/* Undo pin_thread_to_cpu0(). Needed because this is the main thread: OpenMP
+ * threads created later inherit its affinity and would all run on CPU 0. */
+static void restore_thread_affinity(void) {
+    if (!g_affinity_saved) return;
+#ifdef PLATFORM_LINUX
+    sched_setaffinity(0, sizeof(g_saved_affinity), g_saved_affinity);
+#endif
+#ifdef PLATFORM_BSD
+    cpuset_setaffinity(CPU_LEVEL_WHICH, CPU_WHICH_TID, -1,
+                       sizeof(cpuset_t), &g_saved_affinity);
+#endif
 }
 
 /* Chase through linked list - each load depends on previous
@@ -713,11 +766,6 @@ typedef struct {
  */
 static latency_stats_t measure_latency_stats(size_t buffer_size) {
     latency_stats_t stats = {0};
-    
-    /* Pin thread to CPU 0 for consistent latency measurement.
-     * This prevents OS scheduler from migrating the thread during measurement,
-     * which would cause inconsistent results due to cache effects and NUMA. */
-    pin_thread_to_cpu0();
     
     /* Calculate number of nodes that fit in buffer */
     size_t num_nodes = buffer_size / sizeof(LatencyNode);
@@ -2041,7 +2089,12 @@ static result_t find_best_config(size_t buffer_size, operation_t op,
         size_t latency_size = (buffer_size > max_latency) ? max_latency : buffer_size;
         
         double start = get_time();
+        /* Pin thread to CPU 0 for consistent latency measurement.
+         * This prevents OS scheduler from migrating the thread during measurement,
+         * which would cause inconsistent results due to cache effects and NUMA. */
+        pin_thread_to_cpu0();
         latency_stats_t stats = measure_latency_stats(latency_size);
+        restore_thread_affinity();
         double elapsed = get_time() - start;
         
         best.size = buffer_size;
