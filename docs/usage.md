@@ -160,7 +160,8 @@ Outside the container, the run has no `nice -n -20` priority and no
 ## Usage Examples
 
 The following commands use the native binary; with the image, put the same
-options after the image name, as in [Running via Docker](#running-via-docker).
+options after the image name, as in [Running via Docker](#running-via-docker),
+and pass environment variables with `docker run -e`.
 See [Options](#options) for every option and its default.
 
 To use huge pages for large buffers, which is recommended for benchmarking
@@ -201,10 +202,12 @@ To use exactly 16 threads for the bandwidth operations:
 ./membench -p 16
 ```
 
-To try 1, 2, 4, and so on up to the CPU count, and keep the best per size:
+To try 1, 2, 4, and so on up to the CPU count, and keep the best per size
+(without `OMP_PROC_BIND`, the results after the first latency test are wrong; see
+[Thread Placement](./limitations.md#thread-placement)):
 
 ```bash
-./membench -a
+OMP_PROC_BIND=true ./membench -a
 ```
 
 To extend the sweep with 512 MiB, 1 GiB, and larger sizes up to the sweep
@@ -238,8 +241,11 @@ huge pages, then THP (Transparent Huge Pages), then regular pages; see
 [Huge Pages](./workloads.md#huge-pages). THP takes effect only when the
 host's THP mode, in `/sys/kernel/mm/transparent_hugepage/enabled`, is
 `madvise` or `always`, and the tool does not check that mode. Explicit huge
-pages come from a pool that must be pre-allocated, and when that pool runs
-out, the buffer falls back to THP.
+pages come from a pool that must be pre-allocated, and a buffer that does not
+fit in the pool falls back to THP. With `libnuma`, the latency chain is an
+exception on a host with several NUMA nodes: it can use only the pages on the
+node of CPU 0, and the run crashes with a bus error when the whole pool is large
+enough but the share of that node is not.
 
 The `-vv` option logs the huge page path of each allocation. For THP, it
 shows only that the `madvise` call succeeded, not that the kernel used huge
@@ -268,12 +274,15 @@ The latency test runs on one thread, on a chain of at most 2 GiB. A 256 MiB
 buffer needs 256 / 2 = 128 pages (256 MiB), and a chain at the 2 GiB cap
 needs 2,048 / 2 = 1,024 pages (2 GiB).
 
-To allocate the 1,024 pages of the 2 GiB cap as root (replace the count with
-the one for the host):
+To allocate the 1,024 pages of the 2 GiB cap as root on the NUMA node of CPU 0,
+usually node 0 (replace the count with the one for the host):
 
 ```bash
-echo 1024 | sudo tee /proc/sys/vm/nr_hugepages
+echo 1024 | sudo tee /sys/devices/system/node/node0/hugepages/hugepages-2048kB/nr_hugepages
 ```
+
+Do not use `/proc/sys/vm/nr_hugepages` for this: it spreads the pages over all
+nodes.
 
 To run with huge pages, which uses the explicit huge pages if they are
 available:
@@ -320,10 +329,10 @@ Before each measurement, one thread times a single pass over its buffer and
 sets the iteration count (the number of passes) so that one thread would need
 about 0.25 seconds for them (see [Calibration](./workloads.md#calibration)).
 All threads then run that count. When the threads together are limited by
-memory bandwidth, one multi-thread measurement can therefore take several
-seconds: `elapsed_s` reaches about 4.3 seconds in production, on
-[`aws/c8g.48xlarge`](https://sparecores.com/server/aws/c8g.48xlarge)
-([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/aws/c8g.48xlarge/0/membench/stdout)).
+memory bandwidth, one multi-thread measurement can therefore take much longer:
+the highest `elapsed_s` of a bandwidth row in production is 25.1 seconds, on
+[`ovh/c3-320`](https://sparecores.com/server/ovh/c3-320)
+([recorded output](https://github.com/SpareCores/sc-inspector-data/blob/a6729338aab590696ffebf197d8897e579a4968f/data/ovh/c3-320/0/membench/stdout)).
 
 Each bandwidth measurement also runs four times: one discarded warmup try and
 three tries.
@@ -511,7 +520,7 @@ Options:
               (half of the RAM / threads; at most 18 sizes)
   -p THREADS  Use exactly this many threads for bandwidth (default: online CPUs)
   -a          Auto-scaling: try 1, 2, 4, ... up to the CPU count per size
-              and bandwidth operation, keep the best
+              and bandwidth operation, keep the best (set OMP_PROC_BIND=true)
   -t SECONDS  Soft runtime limit, checked after each measurement; 0 = unlimited
               (default: 0)
   -o OP       Run only this operation: read, write, copy, or latency

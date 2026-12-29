@@ -72,7 +72,8 @@ following:
 - **[Thread Placement](./docs/limitations.md#thread-placement):** In a default
   run, the bandwidth threads are not bound to CPUs, because the image sets
   neither `OMP_PROC_BIND` nor `OMP_PLACES`. Only thread 0 is pinned, to CPU 0,
-  after the first latency test.
+  after the first latency test. With `-a`, that pinning spreads to nearly all
+  threads and makes the results wrong unless `OMP_PROC_BIND=true` is set.
 - **[Memory Guard](./docs/limitations.md#memory-guard):** At sizes where the
   buffers of all threads would exceed a quarter of the RAM, the thread count
   is halved, down to one thread, so the rows of one run can differ in
@@ -183,7 +184,8 @@ options are the most common; see the
   than one.
 - `-p THREADS` fixes the thread count.
 - `-a` tries 1, 2, 4, and so on up to the CPU count and keeps the best result
-  per size.
+  per size. Set `OMP_PROC_BIND=true` with it; see
+  [Thread Placement](./docs/limitations.md#thread-placement).
 - `-R` prints a human-readable table, a summary, and scores instead of a CSV.
 
 ### Results

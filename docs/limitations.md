@@ -75,6 +75,11 @@ following points describe what the code does and does not control:
 - The latency test pins the main thread to CPU 0 and does not restore its
   affinity, so OpenMP thread 0 stays on CPU 0 in the bandwidth measurements
   that follow.
+- With `-a`, the thread count rises again in every bandwidth measurement, and
+  the new threads inherit that pinning. After the first latency test, nearly
+  all threads run on CPU 0, and the bandwidths are far too low. To avoid this,
+  set `OMP_PROC_BIND=true`, or skip the latency test with
+  `-o read -o write -o copy`.
 
 ## Design Constraints
 
@@ -127,10 +132,16 @@ The `-t` limit is soft: it is checked only after each measurement ends, so a
 run can pass it by the length of one measurement. It is ignored with `-s`.
 The tool handles no signals.
 
-The exit code is 0 after every run that starts measuring. Only an unknown
-option, an unknown `-o` value, or a numeric value out of range exits with 1
-before that. A value with trailing text runs with its leading number, and a
-mistyped `-t abc` runs with no time limit; see [Options](./usage.md#options).
+The exit code does not show whether the CSV is complete. A run that finishes
+exits with 0, even when it dropped a measurement. In the image, a run stopped
+with Ctrl-C or `docker stop` also exits with 0. A run that is killed because the
+memory runs out exits with a non-zero code.
+
+An unknown option, an option without its value, an unknown `-o` value, or a
+`-p`, `-s`, or `-t` value out of range exits with 1 before measuring. A value
+with trailing text runs with its leading number, and a mistyped `-t abc` runs
+with no time limit; see [Options](./usage.md#options).
+
 A measurement prints a row only when its buffers can be allocated. A failed
 latency allocation is always logged, and a failed bandwidth allocation with
 more than one thread only with `-v`. A failed one-thread bandwidth allocation
@@ -143,8 +154,9 @@ log. The `Testing N buffer sizes` line gives the number of sizes, and the
 `Cache` line gives the cache sizes from which the table in
 [Buffer Sizes](./workloads.md#buffer-sizes) derives them. A size with fewer
 rows than the operations selected (four by default), or fewer sizes than the
-`Testing N buffer sizes` line announces, marks a dropped measurement or a
-stop at the `-t` limit, which the log reports as `Time limit reached`.
+`Testing N buffer sizes` line announces, marks a dropped measurement, a stop at
+the `-t` limit, which the log reports as `Time limit reached`, or a run that was
+stopped or killed, whose log has no `Total runtime` line.
 
 ### Older Production Results
 
