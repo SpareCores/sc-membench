@@ -72,14 +72,6 @@ following points describe what the code does and does not control:
   usage text of the tool lists it.
 - The map of CPUs to NUMA (Non-Uniform Memory Access) nodes that `-v` prints
   is not used to place threads.
-- The latency test pins the main thread to CPU 0 and does not restore its
-  affinity, so OpenMP thread 0 stays on CPU 0 in the bandwidth measurements
-  that follow.
-- With `-a`, the thread count rises again in every bandwidth measurement, and
-  the new threads inherit that pinning. After the first latency test, nearly
-  all threads run on CPU 0, and the bandwidths are far too low. To avoid this,
-  set `OMP_PROC_BIND=true`, or skip the latency test with
-  `-o read -o write -o copy`.
 
 ## Design Constraints
 
@@ -163,13 +155,18 @@ stopped or killed, whose log has no `Total runtime` line.
 
 ### Older Production Results
 
-Production results from versions before [1.2.2](../CHANGELOG.md#122-man-page)
-are published next to those of 1.2.2, with the version recorded in the
-`version` field of the run's `meta.json`. Version
-[1.0.3](../CHANGELOG.md#103-multi-platform-and-new-latency-benchmark) changed
-the latency method, and [1.1.0](../CHANGELOG.md#110-openmp) moved the bandwidth
-operations to OpenMP.
+Production results from several versions are published next to each other, with
+the version recorded in the `version` field of the run's `meta.json`. The
+following versions changed how the results are measured:
 
-We plan to rerun the server types that have older results, with no date set
-yet. Until then, check the version of each result before comparing two server
-types.
+- [1.0.3](../CHANGELOG.md#103-multi-platform-and-new-latency-benchmark) changed
+  the latency method.
+- [1.1.0](../CHANGELOG.md#110-openmp) moved the bandwidth operations to OpenMP.
+- [1.2.1](../CHANGELOG.md#121-universal-binary) switched the build from the
+  instruction set of the build machine to the baseline one.
+- [1.2.3](../CHANGELOG.md#123-latency-test-fixes) no longer keeps OpenMP thread 0
+  on CPU 0 in the bandwidth measurements after the first latency test.
+
+We plan to rerun the server types that have results from versions before 1.2.2,
+with no date set yet. Until then, check the version of each result before
+comparing two server types.

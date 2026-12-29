@@ -71,9 +71,7 @@ following:
   slowest thread, not a sum of per-thread bandwidths.
 - **[Thread Placement](./docs/limitations.md#thread-placement):** In a default
   run, the bandwidth threads are not bound to CPUs, because the image sets
-  neither `OMP_PROC_BIND` nor `OMP_PLACES`. Only thread 0 is pinned, to CPU 0,
-  after the first latency test. With `-a`, that pinning spreads to nearly all
-  threads and makes the results wrong unless `OMP_PROC_BIND=true` is set.
+  neither `OMP_PROC_BIND` nor `OMP_PLACES`.
 - **[Memory Guard](./docs/limitations.md#memory-guard):** At sizes where the
   buffers of all threads would exceed a quarter of the RAM, the thread count
   is halved, down to one thread, so the rows of one run can differ in
@@ -88,8 +86,8 @@ following:
   The `-t` time limit is checked only after each measurement, and the exit
   code is 0 even when a size could not be allocated.
 - **[Older Production Results](./docs/limitations.md#older-production-results):**
-  Results from versions before [1.2.2](./CHANGELOG.md#122-man-page) are
-  published next to those of 1.2.2, with the version noted.
+  Results from several versions are published next to each other, with the
+  version noted.
 
 ## Usage
 
@@ -109,7 +107,7 @@ without it. Arguments after the image name go to `membench`; for example,
 `-v` logs to stderr. The image is built for 64-bit x86 servers with Intel or
 AMD CPUs (`linux/amd64`) and 64-bit Arm servers, such as AWS Graviton
 (`linux/arm64`). Use the `:main` tag; the image runs version
-[1.2.2](./CHANGELOG.md#122-man-page) of the code.
+[1.2.3](./CHANGELOG.md#123-latency-test-fixes) of the code.
 
 To run the tool without Docker, check the
 [packaging status](./docs/build.md#packages) for a distribution package, or
@@ -184,8 +182,7 @@ options are the most common; see the
   than one.
 - `-p THREADS` fixes the thread count.
 - `-a` tries 1, 2, 4, and so on up to the CPU count and keeps the best result
-  per size. Set `OMP_PROC_BIND=true` with it; see
-  [Thread Placement](./docs/limitations.md#thread-placement).
+  per size.
 - `-R` prints a human-readable table, a summary, and scores instead of a CSV.
 
 ### Results
@@ -311,9 +308,8 @@ Later releases added the following:
 - [1.2.1](./CHANGELOG.md#121-universal-binary): a single binary per
   architecture, built for its baseline instruction set.
 - [1.2.2](./CHANGELOG.md#122-man-page): a man page.
-
-Since [1.2.2](./CHANGELOG.md#122-man-page), only the Docker build and CI have
-changed, so the `:main` image runs [1.2.2](./CHANGELOG.md#122-man-page) code.
+- [1.2.3](./CHANGELOG.md#123-latency-test-fixes), not released yet: fixes for
+  `-a` and for huge pages on hosts with several NUMA nodes.
 
 Earlier latency measurements with and without huge pages on an Azure and an
 AWS server type are kept with the release details in the

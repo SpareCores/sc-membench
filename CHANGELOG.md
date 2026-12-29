@@ -2,13 +2,22 @@
 
 ## Unreleased
 
-No release has been published since 1.2.2, and `membench.c` has not changed,
-so the `:main` image runs 1.2.2 code.
+No release has been published since 1.2.2. The `:main` image runs the code of
+1.2.3.
+
+### 1.2.3: Latency Test Fixes
+
+- The latency test no longer leaves the main thread pinned to CPU 0. Before,
+  OpenMP thread 0 stayed on CPU 0 in all later bandwidth measurements, and with
+  `-a`, nearly all threads did, which made the results far too low.
+- With `-H` and `libnuma` on a host with several NUMA nodes, the latency test
+  falls back to THP when the node of CPU 0 has too few free explicit huge pages.
+  Before, the run crashed with a bus error if all nodes together had enough.
 
 ### Behavior Checked Against the Code
 
-The code of 1.2.2 behaves as follows. Several points correct earlier
-descriptions of the tool, including its `-h` usage text:
+The code behaves as follows. Several points correct earlier descriptions of the
+tool, including its `-h` usage text:
 
 - `bandwidth_mb_s` is computed in MiB/s (bytes divided by 1,048,576), not
   MB/s.
@@ -35,9 +44,10 @@ descriptions of the tool, including its `-h` usage text:
   [Running via Docker](./docs/usage.md#running-via-docker).
 - `-V` prints the version and exits.
 
-On macOS, CI builds with Homebrew LLVM clang, because Apple clang ships no
-OpenMP; the help text of the `Makefile` still names
-`brew install hwloc libomp`, for a build with Apple clang.
+On macOS, CI builds with Homebrew LLVM clang on Apple Silicon and with the
+preinstalled GCC on Intel, because Apple clang ships no OpenMP; the help text of
+the `Makefile` still names `brew install hwloc libomp`, for a build with Apple
+clang.
 
 ### Multi-Platform CI
 

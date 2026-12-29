@@ -170,7 +170,7 @@ or write bandwidth.
 
 The latency test measures the time of one dependent load by pointer chasing,
 based on `ram_bench` by Emil Ernerfeldt ([`membench.c`](../membench.c),
-`measure_latency_stats`), as follows:
+`find_best_config` and `measure_latency_stats`), as follows:
 
 1. Pin the thread to CPU 0, so that the scheduler cannot move it during the
    measurement. On a host with more than one NUMA node, bind the memory to
@@ -199,8 +199,7 @@ the row still prints the size of the sweep; see
 [Latency Sampling](./limitations.md#latency-sampling). The output does not mark
 a capped row: a row is capped when `size_kb` exceeds 2 GiB or a quarter of the
 RAM. The 2 GiB cap is set to exceed the largest L3 caches, which pass 1 GiB on
-some CPUs, so that the chain can still reach RAM. The thread stays pinned to
-CPU 0 after the test; see [Thread Placement](./limitations.md#thread-placement).
+some CPUs, so that the chain can still reach RAM.
 
 ## Huge Pages
 
